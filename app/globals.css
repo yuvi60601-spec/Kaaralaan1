@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+:root {
+  /* Kaaraalan Goli Soda — Modern Heritage Craft Palette */
+  --brand-crimson: #e82d49;
+  --brand-crimson-hover: #cf1f3a;
+  --brand-crimson-soft: rgba(232, 45, 73, 0.1);
+  --brand-slate: #172a30;
+  --brand-gold: #c5923e;
+  --brand-gold-soft: rgba(197, 146, 62, 0.14);
+
+  --background: #faf8f5;
+  --surface: #ffffff;
+  --surface-muted: #f3efe8;
+  --foreground: #172a30;
+  --foreground-muted: #55656b;
+  --border-subtle: #e7e2da;
+  --header-bg: rgba(255, 255, 255, 0.86);
+  --shadow-elevated: 0 20px 45px -15px rgba(23, 42, 48, 0.16),
+    0 4px 14px -4px rgba(23, 42, 48, 0.08);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-brand-crimson: var(--brand-crimson);
+  --color-brand-crimson-hover: var(--brand-crimson-hover);
+  --color-brand-slate: var(--brand-slate);
+  --color-brand-gold: var(--brand-gold);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-crimson: #ff4762;
+    --brand-crimson-hover: #ff6178;
+    --brand-crimson-soft: rgba(255, 71, 98, 0.14);
+    --brand-slate: #e9f0f2;
+    --brand-gold: #d9a752;
+    --brand-gold-soft: rgba(217, 167, 82, 0.16);
+
+    --background: #0d1417;
+    --surface: #151f24;
+    --surface-muted: #1c292f;
+    --foreground: #f2efe9;
+    --foreground-muted: #98a9af;
+    --border-subtle: #25343b;
+    --header-bg: rgba(13, 20, 23, 0.86);
+    --shadow-elevated: 0 22px 48px -12px rgba(0, 0, 0, 0.55),
+      0 4px 16px -4px rgba(0, 0, 0, 0.35);
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Popover polyfill fallback visibility */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Mega-menu & Profile popover anchor positioning + viewport-edge fallbacks */
+@supports (position-area: block-end) {
+  [popover].mega-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.625rem;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    overflow: visible;
+  }
+
+  [popover].profile-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.625rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    overflow: visible;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].mega-popover,
+  [popover].profile-popover {
+    position: fixed;
+    margin: 0;
+  }
+}
+
+/* Hover bridge across the gap between trigger and mega-menu popover */
+[popover].mega-popover::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 0.75rem;
+}
+
+/* Entry/exit transitions for top-layer popovers */
+@media (prefers-reduced-motion: no-preference) {
+  [popover].kaaraalan-popover {
+    opacity: 0;
+    transition: opacity 0.16s ease, translate 0.16s ease, display 0.16s ease,
+      overlay 0.16s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  @supports selector(:popover-open) {
+    [popover].kaaraalan-popover {
+      translate: 0 -0.375rem;
+    }
+
+    [popover].kaaraalan-popover:popover-open {
+      opacity: 1;
+      translate: 0 0;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 -0.375rem;
+      }
+    }
+  }
+
+  [popover].kaaraalan-popover.\:popover-open {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 25, 28, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+/* Form validation after interaction */
+.field-error-msg {
+  display: none;
+}
+
+input:user-invalid {
+  border-color: var(--brand-crimson);
+}
+
+input:user-invalid + .field-error-msg {
+  display: block;
+}
+
+/* Hide number input spin buttons */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Responsive Sale Entry Table */
+.sale-table-wrapper {
+  overflow: auto;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 75dvh);
+  container-type: inline-size;
+}
+
+.sale-table {
+  inline-size: 100%;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sale-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@container (width < 640px) {
+  .sale-table,
+  .sale-table thead,
+  .sale-table tbody,
+  .sale-table tr,
+  .sale-table th,
+  .sale-table td {
+    display: block;
+  }
+
+  .sale-table thead {
+    display: none;
+  }
+
+  .sale-table tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 0.75rem 1rem;
+  }
+
+  .sale-table tbody tr:last-child {
+    margin-block-end: 0;
+  }
+
+  .sale-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.45rem 0;
+    text-align: end;
+  }
+
+  .sale-table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .sale-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--foreground-muted);
+    text-align: start;
+  }
+}
