@@ -9,18 +9,15 @@ import toast from "react-hot-toast";
 import {
   BarChart3,
   ChevronDown,
-  FileSpreadsheet,
-  Gauge,
-  LayoutDashboard,
+  IndianRupee,
   LogOut,
   Menu,
-  PackageCheck,
+  Receipt,
   Settings,
   ShoppingBag,
-  Sparkles,
   Store,
-  TrendingUp,
   User as UserIcon,
+  Wallet,
   X,
 } from "lucide-react";
 import type { RootState } from "@/lib/redux/store";
@@ -35,7 +32,7 @@ interface MegaMenuLink {
 }
 
 interface MegaMenuSection {
-  id: "dashboard" | "sales" | "report";
+  id: "dashboard" | "sales" | "admin";
   label: string;
   href: string;
   summary?: string;
@@ -55,43 +52,7 @@ const MEGA_MENU_SECTIONS: MegaMenuSection[] = [
     id: "dashboard",
     label: "Dashboard",
     href: "/",
-    groups: [
-      {
-        heading: "Command Center",
-        items: [
-          {
-            label: "Executive Overview",
-            description: "KPIs, revenue velocity, and active alerts",
-            href: "/",
-            icon: LayoutDashboard,
-            badge: "Live",
-          },
-          {
-            label: "Operations Pulse",
-            description: "Plant throughput, batch status, and QC checks",
-            href: "/?view=operations",
-            icon: Gauge,
-          },
-        ],
-      },
-      {
-        heading: "Inventory & Supply",
-        items: [
-          {
-            label: "Stock & Crates",
-            description: "Glass bottle returns, caps, and syrup stock",
-            href: "/?view=inventory",
-            icon: PackageCheck,
-          },
-          {
-            label: "Flavor Performance",
-            description: "Paneer, Nannari, Lemon, Ginger & Masala",
-            href: "/?view=flavors",
-            icon: Sparkles,
-          },
-        ],
-      },
-    ],
+    groups: [],
   },
   {
     id: "sales",
@@ -113,17 +74,23 @@ const MEGA_MENU_SECTIONS: MegaMenuSection[] = [
             href: "/sales/shops-onboard",
             icon: Store,
           },
+          {
+            label: "Payment Entry",
+            description: "Record shop payments and track pending balances",
+            href: "/sales/payments",
+            icon: Wallet,
+          },
         ],
       },
     ],
   },
   {
-    id: "report",
-    label: "Report",
+    id: "admin",
+    label: "Admin",
     href: "/reports",
     groups: [
       {
-        heading: "Analytics",
+        heading: "Admin",
         items: [
           {
             label: "Monthly Sale Report",
@@ -132,22 +99,16 @@ const MEGA_MENU_SECTIONS: MegaMenuSection[] = [
             icon: BarChart3,
           },
           {
-            label: "Margin & Costing",
-            description: "Unit economics per crate and bottle return rate",
-            href: "/reports?tab=margins",
-            icon: TrendingUp,
+            label: "Buy Price",
+            description: "Set Glass and Goli Pet buy price for profit calculation",
+            href: "/admin/buy-price",
+            icon: IndianRupee,
           },
-        ],
-      },
-      {
-        heading: "Exports & Compliance",
-        items: [
           {
-            label: "GST & Ledger Exports",
-            description: "Download CSV/Excel sheets for accounting",
-            href: "/reports?tab=exports",
-            icon: FileSpreadsheet,
-            badge: "CSV / XLSX",
+            label: "Expense",
+            description: "Track monthly operational and delivery expenses",
+            href: "/admin/expense",
+            icon: Receipt,
           },
         ],
       },
@@ -210,6 +171,9 @@ export default function HeaderMegaMenu() {
   const isSectionActive = useCallback(
     (section: MegaMenuSection) => {
       if (section.href === "/") return pathname === "/";
+      if (section.id === "admin") {
+        return pathname.startsWith("/reports") || pathname.startsWith("/admin");
+      }
       return pathname.startsWith(section.href);
     },
     [pathname]
@@ -272,11 +236,10 @@ export default function HeaderMegaMenu() {
             <Image
               src="/logos.png"
               alt="Kaaraalan Goli Soda"
-              width={140}
-              height={48}
+              width={52}
+              height={52}
               priority
-              style={{ width: "auto", height: "3rem" }}
-              className="object-contain"
+              className="h-12 w-12 rounded-full object-contain"
             />
           </Link>
 
@@ -287,6 +250,31 @@ export default function HeaderMegaMenu() {
                 const triggerId = `${baseId}-trigger-${section.id}`;
                 const active = isSectionActive(section);
                 const isOpen = openSection === section.id;
+
+                if (section.groups.length === 0) {
+                  return (
+                    <li key={section.id} className="relative">
+                      <Link
+                        href={section.href}
+                        onClick={closeAllPopovers}
+                        aria-current={active ? "page" : undefined}
+                        className={`group relative inline-flex items-center rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)] ${
+                          active
+                            ? "bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]"
+                            : "text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                        }`}
+                      >
+                        <span>{section.label}</span>
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-3 -bottom-[1.05rem] h-0.5 rounded-full bg-[var(--brand-crimson)]"
+                          />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                }
 
                 return (
                   <li
@@ -443,7 +431,9 @@ export default function HeaderMegaMenu() {
                             <ul
                               className={
                                 section.groups.length === 1
-                                  ? "grid grid-cols-1 gap-2 sm:grid-cols-2"
+                                  ? group.items.length >= 3
+                                    ? "grid grid-cols-1 gap-2 sm:grid-cols-3"
+                                    : "grid grid-cols-1 gap-2 sm:grid-cols-2"
                                   : "space-y-1"
                               }
                             >
@@ -628,6 +618,25 @@ export default function HeaderMegaMenu() {
           >
             <div className="space-y-2">
               {MEGA_MENU_SECTIONS.map((section) => {
+                if (section.groups.length === 0) {
+                  const active = isSectionActive(section);
+                  return (
+                    <Link
+                      key={section.id}
+                      href={section.href}
+                      onClick={closeAllPopovers}
+                      aria-current={active ? "page" : undefined}
+                      className={`block rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm font-bold transition-colors ${
+                        active
+                          ? "bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]"
+                          : "bg-[var(--surface-muted)]/50 text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                      }`}
+                    >
+                      {section.label}
+                    </Link>
+                  );
+                }
+
                 const expanded = !!mobileExpanded[section.id];
                 return (
                   <div

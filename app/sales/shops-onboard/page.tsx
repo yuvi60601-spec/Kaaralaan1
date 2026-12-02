@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   ExternalLink,
@@ -65,6 +67,7 @@ const INITIAL_SHOPS: Shop[] = [
 ];
 
 export default function ShopsOnboardPage() {
+  const router = useRouter();
   const [shops, setShops] = useState<Shop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -230,7 +233,8 @@ export default function ShopsOnboardPage() {
           {shops.map((shop) => (
             <article
               key={shop.id}
-              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 transition-shadow hover:shadow-md"
+              onClick={() => router.push(`/sales/shops-onboard/${shop.id}`)}
+              className="flex cursor-pointer flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 transition-all hover:border-[var(--brand-crimson)]/40 hover:shadow-md"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -242,6 +246,7 @@ export default function ShopsOnboardPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={shop.location}
+                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex items-center gap-1 rounded-full border border-transparent bg-[var(--surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[var(--foreground-muted)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
                   >
                     <MapPin aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--brand-gold)]" />
@@ -254,11 +259,20 @@ export default function ShopsOnboardPage() {
 
                 <div className="mt-3.5 flex items-start justify-between gap-2">
                   <h2 className="text-base font-bold leading-snug text-[var(--foreground)]">
-                    {shop.shopName}
+                    <Link
+                      href={`/sales/shops-onboard/${shop.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="hover:text-[var(--brand-crimson)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
+                    >
+                      {shop.shopName}
+                    </Link>
                   </h2>
                   <button
                     type="button"
-                    onClick={() => openEditModal(shop)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditModal(shop);
+                    }}
                     aria-label={`Edit ${shop.shopName}`}
                     title={`Edit ${shop.shopName}`}
                     className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--foreground-muted)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"

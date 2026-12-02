@@ -208,6 +208,7 @@ input[type="number"] {
   .sale-table,
   .sale-table thead,
   .sale-table tbody,
+  .sale-table tfoot,
   .sale-table tr,
   .sale-table th,
   .sale-table td {
@@ -218,7 +219,8 @@ input[type="number"] {
     display: none;
   }
 
-  .sale-table tbody tr {
+  .sale-table tbody tr,
+  .sale-table tfoot tr {
     margin-block-end: 0.875rem;
     border: 1px solid var(--border-subtle);
     border-radius: 1rem;
@@ -226,11 +228,18 @@ input[type="number"] {
     padding: 0.75rem 1rem;
   }
 
+  .sale-table tfoot tr {
+    margin-block-start: 0.875rem;
+    margin-block-end: 0;
+    background: var(--surface-muted);
+  }
+
   .sale-table tbody tr:last-child {
     margin-block-end: 0;
   }
 
-  .sale-table tbody td {
+  .sale-table tbody td,
+  .sale-table tfoot td {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -240,11 +249,13 @@ input[type="number"] {
     text-align: end;
   }
 
-  .sale-table tbody td:last-child {
+  .sale-table tbody td:last-child,
+  .sale-table tfoot td:last-child {
     border-bottom: 0;
   }
 
-  .sale-table tbody td::before {
+  .sale-table tbody td::before,
+  .sale-table tfoot td::before {
     content: attr(data-label);
     font-size: 0.7rem;
     font-weight: 700;

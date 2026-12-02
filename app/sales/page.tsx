@@ -28,7 +28,6 @@ export default function SalesPage() {
   const [saleAmount, setSaleAmount] = useState("");
   const [discountAmount, setDiscountAmount] = useState("0");
   const [receivedAmount, setReceivedAmount] = useState("");
-  const [receivedManuallyEdited, setReceivedManuallyEdited] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -97,37 +96,21 @@ export default function SalesPage() {
     );
   }, [shops, shopName]);
 
-  const recalculateAmounts = (
+  const recalculateSaleAmount = (
     shop: Shop | null,
     glassVal: string,
-    goliPetVal: string,
-    discountVal: string,
-    manualSaleVal: string,
-    keepManualReceived: boolean
+    goliPetVal: string
   ) => {
-    let computedSale = manualSaleVal;
-    if (shop) {
-      const g = Number(glassVal || 0);
-      const gp = Number(goliPetVal || 0);
-      if (!Number.isNaN(g) && !Number.isNaN(gp)) {
-        const total = g * shop.glassRate + gp * shop.golipetRate;
-        computedSale =
-          glassVal === "" && goliPetVal === ""
-            ? ""
-            : String(Number(total.toFixed(2)));
-        setSaleAmount(computedSale);
-      }
-    }
-
-    if (!keepManualReceived) {
-      const saleNum = Number(computedSale || 0);
-      const discNum = Number(discountVal || 0);
-      if (computedSale === "") {
-        setReceivedAmount("");
-      } else if (!Number.isNaN(saleNum) && !Number.isNaN(discNum)) {
-        const net = Math.max(0, saleNum - discNum);
-        setReceivedAmount(String(Number(net.toFixed(2))));
-      }
+    if (!shop) return;
+    const g = Number(glassVal || 0);
+    const gp = Number(goliPetVal || 0);
+    if (!Number.isNaN(g) && !Number.isNaN(gp)) {
+      const total = g * shop.glassRate + gp * shop.golipetRate;
+      const computedSale =
+        glassVal === "" && goliPetVal === ""
+          ? ""
+          : String(Number(total.toFixed(2)));
+      setSaleAmount(computedSale);
     }
   };
 
@@ -135,14 +118,7 @@ export default function SalesPage() {
     setSelectedShop(shop);
     setShopName(shop.shopName);
     setIsShopDropdownOpen(false);
-    recalculateAmounts(
-      shop,
-      glass,
-      goliPet,
-      discountAmount,
-      saleAmount,
-      receivedManuallyEdited
-    );
+    recalculateSaleAmount(shop, glass, goliPet);
   };
 
   const handleShopNameChange = (value: string) => {
@@ -155,63 +131,26 @@ export default function SalesPage() {
     setIsShopDropdownOpen(value.trim().length >= 3);
 
     if (exactMatch) {
-      recalculateAmounts(
-        exactMatch,
-        glass,
-        goliPet,
-        discountAmount,
-        saleAmount,
-        receivedManuallyEdited
-      );
+      recalculateSaleAmount(exactMatch, glass, goliPet);
     }
   };
 
   const handleGlassChange = (value: string) => {
     setGlass(value);
-    recalculateAmounts(
-      selectedShop,
-      value,
-      goliPet,
-      discountAmount,
-      saleAmount,
-      receivedManuallyEdited
-    );
+    recalculateSaleAmount(selectedShop, value, goliPet);
   };
 
   const handleGoliPetChange = (value: string) => {
     setGoliPet(value);
-    recalculateAmounts(
-      selectedShop,
-      glass,
-      value,
-      discountAmount,
-      saleAmount,
-      receivedManuallyEdited
-    );
+    recalculateSaleAmount(selectedShop, glass, value);
   };
 
   const handleSaleAmountChange = (value: string) => {
     setSaleAmount(value);
-    if (!receivedManuallyEdited) {
-      const saleNum = Number(value || 0);
-      const discNum = Number(discountAmount || 0);
-      if (value === "") {
-        setReceivedAmount("");
-      } else if (!Number.isNaN(saleNum) && !Number.isNaN(discNum)) {
-        setReceivedAmount(String(Number(Math.max(0, saleNum - discNum).toFixed(2))));
-      }
-    }
   };
 
   const handleDiscountChange = (value: string) => {
     setDiscountAmount(value);
-    if (!receivedManuallyEdited && saleAmount !== "") {
-      const saleNum = Number(saleAmount || 0);
-      const discNum = Number(value || 0);
-      if (!Number.isNaN(saleNum) && !Number.isNaN(discNum)) {
-        setReceivedAmount(String(Number(Math.max(0, saleNum - discNum).toFixed(2))));
-      }
-    }
   };
 
   const openModal = () => {
@@ -225,7 +164,6 @@ export default function SalesPage() {
     setSaleAmount("");
     setDiscountAmount("0");
     setReceivedAmount("");
-    setReceivedManuallyEdited(false);
     dialogRef.current?.showModal();
   };
 
@@ -250,11 +188,11 @@ export default function SalesPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedShop = shopName.trim();
-    const parsedGlass = Number(glass);
-    const parsedGoliPet = Number(goliPet);
-    const parsedSale = Number(saleAmount);
+    const parsedGlass = Number(glass || 0);
+    const parsedGoliPet = Number(goliPet || 0);
+    const parsedSale = Number(saleAmount || 0);
     const parsedDiscount = Number(discountAmount || 0);
-    const parsedReceived = Number(receivedAmount);
+    const parsedReceived = Number(receivedAmount || 0);
 
     if (
       !date ||
@@ -589,7 +527,6 @@ export default function SalesPage() {
                 type="number"
                 min="0"
                 step="1"
-                required
                 value={glass}
                 onChange={(e) => handleGlassChange(e.target.value)}
                 placeholder="e.g. 3"
@@ -619,7 +556,6 @@ export default function SalesPage() {
                 type="number"
                 min="0"
                 step="1"
-                required
                 value={goliPet}
                 onChange={(e) => handleGoliPetChange(e.target.value)}
                 placeholder="e.g. 2"
@@ -651,7 +587,6 @@ export default function SalesPage() {
                 type="number"
                 min="0"
                 step="0.01"
-                required
                 value={saleAmount}
                 onChange={(e) => handleSaleAmountChange(e.target.value)}
                 placeholder="e.g. 1440"
@@ -675,7 +610,6 @@ export default function SalesPage() {
                 type="number"
                 min="0"
                 step="0.01"
-                required
                 value={discountAmount}
                 onChange={(e) => handleDiscountChange(e.target.value)}
                 placeholder="e.g. 0"
@@ -700,13 +634,9 @@ export default function SalesPage() {
               type="number"
               min="0"
               step="0.01"
-              required
               value={receivedAmount}
-              onChange={(e) => {
-                setReceivedManuallyEdited(true);
-                setReceivedAmount(e.target.value);
-              }}
-              placeholder="e.g. 1440"
+              onChange={(e) => setReceivedAmount(e.target.value)}
+              placeholder="e.g. 0"
               className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
             />
             <span className="field-error-msg mt-1 text-xs font-medium text-[var(--brand-crimson)]">

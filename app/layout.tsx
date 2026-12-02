@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
@@ -28,7 +29,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
         <ReduxProvider>
-          <HeaderMegaMenu />
+          <Suspense
+            fallback={
+              <div className="h-[4.5rem] border-b border-[var(--border-subtle)] bg-[var(--header-bg)]" />
+            }
+          >
+            <HeaderMegaMenu />
+          </Suspense>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
             {children}
           </main>
