@@ -151,21 +151,25 @@ function ShopMonthlyDetailsContent() {
       return a.kind === "sale" ? -1 : 1;
     });
 
-    let runningBalance = 0;
+    let runningBalance = shop?.pendingBalance ?? 0;
     return combined.map((row) => {
       if (row.kind === "sale") {
-        runningBalance = Number(
-          (runningBalance + row.cost - row.received).toFixed(2)
+        runningBalance = Math.max(
+          0,
+          Number((runningBalance + row.cost - row.received).toFixed(2))
         );
       } else {
-        runningBalance = Number((runningBalance - row.received).toFixed(2));
+        runningBalance = Math.max(
+          0,
+          Number((runningBalance - row.received).toFixed(2))
+        );
       }
       return {
         ...row,
         balance: runningBalance,
       };
     });
-  }, [monthlyEntries, monthlyPayments]);
+  }, [monthlyEntries, monthlyPayments, shop?.pendingBalance]);
 
   return (
     <div className="space-y-6">

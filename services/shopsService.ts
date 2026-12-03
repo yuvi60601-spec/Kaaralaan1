@@ -11,6 +11,7 @@ export interface Shop {
   contactPerson?: string;
   mobileNumber?: string;
   pendingBalance: number;
+  currentPendingBalance?: number;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -408,13 +408,13 @@ export default function ShopsOnboardPage() {
                   </span>
                 </div>
               </div>
-              {(shop.pendingBalance ?? 0) > 0 && (
+              {(shop.currentPendingBalance ?? shop.pendingBalance ?? 0) > 0 && (
                 <div className="mt-2.5 flex items-center justify-between rounded-xl bg-red-500/10 px-3 py-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-red-700">
                     Pending Balance
                   </span>
                   <span className="text-sm font-bold text-red-700">
-                    ₹{shop.pendingBalance}
+                    ₹{shop.currentPendingBalance ?? shop.pendingBalance}
                   </span>
                 </div>
               )}
