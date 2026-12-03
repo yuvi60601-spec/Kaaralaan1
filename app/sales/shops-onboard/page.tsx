@@ -78,6 +78,7 @@ export default function ShopsOnboardPage() {
   const [location, setLocation] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
+  const [pendingBalance, setPendingBalance] = useState("0");
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
@@ -92,6 +93,7 @@ export default function ShopsOnboardPage() {
   const locationId = useId();
   const contactPersonId = useId();
   const mobileNumberId = useId();
+  const pendingBalanceId = useId();
 
   const filteredShops = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -114,6 +116,7 @@ export default function ShopsOnboardPage() {
     setLocation("");
     setContactPerson("");
     setMobileNumber("");
+    setPendingBalance("0");
     dialogRef.current?.showModal();
   };
 
@@ -126,6 +129,7 @@ export default function ShopsOnboardPage() {
     setLocation(shop.location);
     setContactPerson(shop.contactPerson || "");
     setMobileNumber(shop.mobileNumber || "");
+    setPendingBalance(String(shop.pendingBalance ?? 0));
     dialogRef.current?.showModal();
   };
 
@@ -179,14 +183,17 @@ export default function ShopsOnboardPage() {
     const trimmedLocation = location.trim();
     const parsedGlass = Number(glassRate);
     const parsedGolipet = Number(golipetRate);
+    const parsedPending = Number(pendingBalance || 0);
 
     if (
       !trimmedName ||
       !trimmedLocation ||
       Number.isNaN(parsedGlass) ||
       Number.isNaN(parsedGolipet) ||
+      Number.isNaN(parsedPending) ||
       parsedGlass < 0 ||
-      parsedGolipet < 0
+      parsedGolipet < 0 ||
+      parsedPending < 0
     ) {
       return;
     }
@@ -200,6 +207,7 @@ export default function ShopsOnboardPage() {
         location: trimmedLocation,
         contactPerson: contactPerson.trim(),
         mobileNumber: mobileNumber.trim(),
+        pendingBalance: parsedPending,
       };
 
       if (editingShopId) {
@@ -400,6 +408,16 @@ export default function ShopsOnboardPage() {
                   </span>
                 </div>
               </div>
+              {(shop.pendingBalance ?? 0) > 0 && (
+                <div className="mt-2.5 flex items-center justify-between rounded-xl bg-red-500/10 px-3 py-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-red-700">
+                    Pending Balance
+                  </span>
+                  <span className="text-sm font-bold text-red-700">
+                    ₹{shop.pendingBalance}
+                  </span>
+                </div>
+              )}
             </article>
             ))}
           </div>
@@ -579,6 +597,26 @@ export default function ShopsOnboardPage() {
                 className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
               />
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={pendingBalanceId}
+              className="block text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)]"
+            >
+              Pending Balance (₹)
+            </label>
+            <input
+              id={pendingBalanceId}
+              name="pendingBalance"
+              type="number"
+              min="0"
+              step="0.01"
+              value={pendingBalance}
+              onChange={(e) => setPendingBalance(e.target.value)}
+              placeholder="e.g. 0"
+              className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">

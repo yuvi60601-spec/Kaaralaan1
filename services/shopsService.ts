@@ -10,6 +10,7 @@ export interface Shop {
   location: string;
   contactPerson?: string;
   mobileNumber?: string;
+  pendingBalance: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -21,6 +22,7 @@ export interface ShopPayload {
   location: string;
   contactPerson?: string;
   mobileNumber?: string;
+  pendingBalance?: number;
 }
 
 export interface ShopMonthlySummary {
