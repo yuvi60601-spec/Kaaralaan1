@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ChevronDown, Plus, X } from "lucide-react";
 import { createSale, getSales, SaleEntry } from "@/services/salesService";
 import { getShops, Shop } from "@/services/shopsService";
+
+const PAGE_SIZE = 10;
 
 function formatCurrency(value: number): string {
   return `₹${value.toLocaleString("en-IN", {
@@ -17,6 +19,8 @@ export default function SalesPage() {
   const [entries, setEntries] = useState<SaleEntry[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [date, setDate] = useState("");
@@ -32,6 +36,9 @@ export default function SalesPage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const shopContainerRef = useRef<HTMLDivElement>(null);
+  const tableWrapperRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const loadingMoreRef = useRef(false);
   const pressedOutsideRef = useRef(false);
 
   const captionId = useId();
@@ -49,11 +56,12 @@ export default function SalesPage() {
     const loadInitialData = async () => {
       try {
         const [salesData, shopsData] = await Promise.all([
-          getSales(),
+          getSales({ skip: 0, limit: PAGE_SIZE }),
           getShops(),
         ]);
         if (active) {
           setEntries(salesData);
+          setHasMore(salesData.length === PAGE_SIZE);
           setShops(shopsData);
         }
       } catch {
@@ -69,6 +77,60 @@ export default function SalesPage() {
       active = false;
     };
   }, []);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isLoading) return;
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+    try {
+      const nextBatch = await getSales({
+        skip: entries.length,
+        limit: PAGE_SIZE,
+      });
+      setEntries((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const unique = nextBatch.filter((item) => !seen.has(item.id));
+        return [...prev, ...unique];
+      });
+      setHasMore(nextBatch.length === PAGE_SIZE);
+    } catch {
+      // Error toast handled by apiClient interceptor
+    } finally {
+      loadingMoreRef.current = false;
+      setIsLoadingMore(false);
+    }
+  }, [entries.length, hasMore, isLoading]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || isLoading) return;
+
+    const handleIntersect = (observerEntries: IntersectionObserverEntry[]) => {
+      if (observerEntries.some((entry) => entry.isIntersecting)) {
+        loadMore();
+      }
+    };
+
+    const viewportObserver = new IntersectionObserver(handleIntersect, {
+      root: null,
+      rootMargin: "120px",
+    });
+    viewportObserver.observe(sentinel);
+
+    let containerObserver: IntersectionObserver | null = null;
+    if (tableWrapperRef.current) {
+      containerObserver = new IntersectionObserver(handleIntersect, {
+        root: tableWrapperRef.current,
+        rootMargin: "120px",
+      });
+      containerObserver.observe(sentinel);
+    }
+
+    return () => {
+      viewportObserver.disconnect();
+      containerObserver?.disconnect();
+    };
+  }, [hasMore, isLoading, loadMore]);
 
   // Close shop dropdown when clicking outside
   useEffect(() => {
@@ -255,6 +317,7 @@ export default function SalesPage() {
       {/* Sale Entry Table */}
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div
+          ref={tableWrapperRef}
           tabIndex={0}
           role="region"
           aria-labelledby={captionId}
@@ -370,6 +433,15 @@ export default function SalesPage() {
               )}
             </tbody>
           </table>
+
+          {!isLoading && (hasMore || isLoadingMore) && (
+            <div
+              ref={sentinelRef}
+              className="py-4 text-center text-xs font-semibold text-[var(--foreground-muted)]"
+            >
+              {isLoadingMore ? "Loading more entries..." : "Scroll to load more"}
+            </div>
+          )}
         </div>
       </section>
 

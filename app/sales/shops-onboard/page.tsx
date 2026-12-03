@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -8,12 +8,17 @@ import {
   ExternalLink,
   MapPin,
   Pencil,
+  Phone,
   Plus,
+  Search,
   Store,
+  Trash2,
+  User,
   X,
 } from "lucide-react";
 import {
   createShop,
+  deleteShop,
   getShops,
   Shop,
   updateShop,
@@ -35,43 +40,16 @@ function getLocationLabel(loc: string): string {
   return trimmed;
 }
 
-const INITIAL_SHOPS: Shop[] = [
-  {
-    id: "shop-1",
-    shopName: "Sri Murugan Cool Bar",
-    glassRate: 20,
-    golipetRate: 18,
-    location: "Gandhipuram, Coimbatore",
-  },
-  {
-    id: "shop-2",
-    shopName: "Anandha Bakery & Mart",
-    glassRate: 22,
-    golipetRate: 19,
-    location: "RS Puram, Coimbatore",
-  },
-  {
-    id: "shop-3",
-    shopName: "Kaveri Super Market",
-    glassRate: 21,
-    golipetRate: 18.5,
-    location: "Peelamedu, Coimbatore",
-  },
-  {
-    id: "shop-4",
-    shopName: "Senthil Fresh Juice",
-    glassRate: 20,
-    golipetRate: 17.5,
-    location: "Saravanampatti, Coimbatore",
-  },
-];
-
 export default function ShopsOnboardPage() {
   const router = useRouter();
   const [shops, setShops] = useState<Shop[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingShopId, setEditingShopId] = useState<string | null>(null);
+  const [deletingShopId, setDeletingShopId] = useState<string | null>(null);
+  const [shopToDelete, setShopToDelete] = useState<Shop | null>(null);
+  const searchInputId = useId();
 
   useEffect(() => {
     let active = true;
@@ -98,16 +76,34 @@ export default function ShopsOnboardPage() {
   const [glassRate, setGlassRate] = useState("");
   const [golipetRate, setGolipetRate] = useState("");
   const [location, setLocation] = useState("");
+  const [contactPerson, setContactPerson] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const pressedOutsideRef = useRef(false);
 
   const titleId = useId();
+  const deleteTitleId = useId();
   const shopNameId = useId();
   const glassRateId = useId();
   const golipetRateId = useId();
   const locationId = useId();
+  const contactPersonId = useId();
+  const mobileNumberId = useId();
+
+  const filteredShops = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return shops;
+    return shops.filter(
+      (shop) =>
+        shop.shopName.toLowerCase().includes(query) ||
+        shop.location.toLowerCase().includes(query) ||
+        (shop.contactPerson || "").toLowerCase().includes(query) ||
+        (shop.mobileNumber || "").toLowerCase().includes(query)
+    );
+  }, [shops, searchQuery]);
 
   const openModal = () => {
     formRef.current?.reset();
@@ -116,6 +112,8 @@ export default function ShopsOnboardPage() {
     setGlassRate("");
     setGolipetRate("");
     setLocation("");
+    setContactPerson("");
+    setMobileNumber("");
     dialogRef.current?.showModal();
   };
 
@@ -126,6 +124,8 @@ export default function ShopsOnboardPage() {
     setGlassRate(String(shop.glassRate));
     setGolipetRate(String(shop.golipetRate));
     setLocation(shop.location);
+    setContactPerson(shop.contactPerson || "");
+    setMobileNumber(shop.mobileNumber || "");
     dialogRef.current?.showModal();
   };
 
@@ -145,6 +145,32 @@ export default function ShopsOnboardPage() {
       e.clientY < r.top ||
       e.clientY > r.bottom
     );
+  };
+
+  const openDeleteModal = (shop: Shop) => {
+    setShopToDelete(shop);
+    deleteDialogRef.current?.showModal();
+  };
+
+  const closeDeleteModal = () => {
+    setShopToDelete(null);
+    deleteDialogRef.current?.close();
+  };
+
+  const confirmDeleteShop = async () => {
+    if (!shopToDelete) return;
+    const target = shopToDelete;
+    setDeletingShopId(target.id);
+    try {
+      await deleteShop(target.id);
+      setShops((prev) => prev.filter((item) => item.id !== target.id));
+      toast.success(`${target.shopName} deleted`);
+      closeDeleteModal();
+    } catch {
+      // Error toast handled by apiClient interceptor
+    } finally {
+      setDeletingShopId(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -172,6 +198,8 @@ export default function ShopsOnboardPage() {
         glassRate: parsedGlass,
         golipetRate: parsedGolipet,
         location: trimmedLocation,
+        contactPerson: contactPerson.trim(),
+        mobileNumber: mobileNumber.trim(),
       };
 
       if (editingShopId) {
@@ -213,7 +241,7 @@ export default function ShopsOnboardPage() {
 
       {/* 4 Cards per Row Grid */}
       <section aria-label="Onboarded shops list" className="space-y-4">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex flex-col justify-between gap-3 px-1 sm:flex-row sm:items-center">
           <p className="text-sm font-semibold text-[var(--foreground-muted)]">
             {isLoading ? (
               "Loading onboarded shops..."
@@ -221,16 +249,52 @@ export default function ShopsOnboardPage() {
               <>
                 Showing{" "}
                 <span className="font-bold text-[var(--foreground)]">
-                  {shops.length}
+                  {filteredShops.length}
                 </span>{" "}
-                onboarded shops
+                {searchQuery.trim() ? `of ${shops.length} ` : ""}
+                onboarded {filteredShops.length === 1 ? "shop" : "shops"}
               </>
             )}
           </p>
+
+          <div className="relative w-full sm:w-72">
+            <label htmlFor={searchInputId} className="sr-only">
+              Search shops
+            </label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--foreground-muted)]"
+            />
+            <input
+              id={searchInputId}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search shop name or location..."
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] py-2 pr-8 pl-9 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+              >
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {shops.map((shop) => (
+        {!isLoading && filteredShops.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-8 text-center text-sm font-medium text-[var(--foreground-muted)]">
+            {searchQuery.trim()
+              ? `No shops found matching "${searchQuery.trim()}".`
+              : "No shops onboarded yet."}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {filteredShops.map((shop) => (
             <article
               key={shop.id}
               onClick={() => router.push(`/sales/shops-onboard/${shop.id}`)}
@@ -267,19 +331,55 @@ export default function ShopsOnboardPage() {
                       {shop.shopName}
                     </Link>
                   </h2>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openEditModal(shop);
-                    }}
-                    aria-label={`Edit ${shop.shopName}`}
-                    title={`Edit ${shop.shopName}`}
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--foreground-muted)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
-                  >
-                    <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(shop);
+                      }}
+                      aria-label={`Edit ${shop.shopName}`}
+                      title={`Edit ${shop.shopName}`}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--foreground-muted)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
+                    >
+                      <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingShopId === shop.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDeleteModal(shop);
+                      }}
+                      aria-label={`Delete ${shop.shopName}`}
+                      title={`Delete ${shop.shopName}`}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--foreground-muted)] transition-colors hover:border-red-500 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
+                    >
+                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
+
+                {(shop.contactPerson || shop.mobileNumber) && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--foreground-muted)]">
+                    {shop.contactPerson && (
+                      <span className="inline-flex items-center gap-1">
+                        <User aria-hidden="true" className="h-3 w-3 text-[var(--brand-gold)]" />
+                        <span>{shop.contactPerson}</span>
+                      </span>
+                    )}
+                    {shop.mobileNumber && (
+                      <a
+                        href={`tel:${shop.mobileNumber}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-medium hover:text-[var(--brand-crimson)]"
+                      >
+                        <Phone aria-hidden="true" className="h-3 w-3 text-[var(--brand-crimson)]" />
+                        <span>{shop.mobileNumber}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[var(--border-subtle)] pt-3.5">
@@ -301,8 +401,9 @@ export default function ShopsOnboardPage() {
                 </div>
               </div>
             </article>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Native Modal Dialog for Shop Onboard Form */}
@@ -442,6 +543,44 @@ export default function ShopsOnboardPage() {
             </span>
           </div>
 
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={contactPersonId}
+                className="block text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)]"
+              >
+                Contact Person
+              </label>
+              <input
+                id={contactPersonId}
+                name="contactPerson"
+                type="text"
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+                placeholder="e.g. Murugan"
+                className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={mobileNumberId}
+                className="block text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)]"
+              >
+                Mobile Number
+              </label>
+              <input
+                id={mobileNumberId}
+                name="mobileNumber"
+                type="tel"
+                value={mobileNumber}
+                onChange={(e) => setMobileNumber(e.target.value)}
+                placeholder="e.g. 9876543210"
+                className="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
+              />
+            </div>
+          </div>
+
           <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
             <button
               type="button"
@@ -463,6 +602,69 @@ export default function ShopsOnboardPage() {
             </button>
           </div>
         </form>
+      </dialog>
+
+      {/* Delete Confirmation Modal */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby={deleteTitleId}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            closeDeleteModal();
+          }
+        }}
+        className="m-auto w-[min(92dvw,26rem)] rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 text-[var(--foreground)] shadow-[var(--shadow-elevated)]"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600">
+              <Trash2 aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 id={deleteTitleId} className="text-base font-bold text-[var(--foreground)]">
+                Delete Shop
+              </h2>
+              <p className="text-xs text-[var(--foreground-muted)]">
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={closeDeleteModal}
+            aria-label="Close delete confirmation"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--foreground-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p className="mt-4 text-sm text-[var(--foreground-muted)]">
+          Are you sure you want to delete{" "}
+          <span className="font-bold text-[var(--foreground)]">
+            {shopToDelete?.shopName}
+          </span>
+          ?
+        </p>
+
+        <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+          <button
+            type="button"
+            onClick={closeDeleteModal}
+            disabled={Boolean(deletingShopId)}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--border-subtle)] disabled:opacity-60"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={confirmDeleteShop}
+            disabled={Boolean(deletingShopId)}
+            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {deletingShopId ? "Deleting..." : "Delete"}
+          </button>
+        </div>
       </dialog>
     </div>
   );

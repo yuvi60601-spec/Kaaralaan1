@@ -411,13 +411,10 @@ export default function PaymentsPage() {
                         <button
                           type="button"
                           onClick={() => handleSelectShop(shop)}
-                          className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-muted)]"
+                          className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-muted)]"
                         >
-                          <span className="font-semibold text-[var(--foreground)]">
+                          <span className="truncate font-semibold text-[var(--foreground)]">
                             {shop.shopName}
-                          </span>
-                          <span className="text-xs text-[var(--foreground-muted)]">
-                            {shop.location}
                           </span>
                         </button>
                       </li>

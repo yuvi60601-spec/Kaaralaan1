@@ -2,12 +2,15 @@
 
 import React, { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { IndianRupee, Save } from "lucide-react";
+import { IndianRupee, Pencil, Save } from "lucide-react";
 import { getBuyPrice, updateBuyPrice } from "@/services/adminService";
 
 export default function BuyPricePage() {
   const [glassBuyPrice, setGlassBuyPrice] = useState("");
   const [golipetBuyPrice, setGolipetBuyPrice] = useState("");
+  const [savedGlass, setSavedGlass] = useState("");
+  const [savedGolipet, setSavedGolipet] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -20,8 +23,13 @@ export default function BuyPricePage() {
       try {
         const data = await getBuyPrice();
         if (!active) return;
-        setGlassBuyPrice(String(data.glassBuyPrice));
-        setGolipetBuyPrice(String(data.golipetBuyPrice));
+        const glassStr = String(data.glassBuyPrice);
+        const golipetStr = String(data.golipetBuyPrice);
+        setGlassBuyPrice(glassStr);
+        setGolipetBuyPrice(golipetStr);
+        setSavedGlass(glassStr);
+        setSavedGolipet(golipetStr);
+        setIsEditing(!data.updatedAt);
       } catch {
         // Error toast handled by apiClient interceptor
       } finally {
@@ -36,8 +44,16 @@ export default function BuyPricePage() {
     };
   }, []);
 
+  const handleCancel = () => {
+    setGlassBuyPrice(savedGlass);
+    setGolipetBuyPrice(savedGolipet);
+    setIsEditing(false);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isEditing) return;
+
     const parsedGlass = Number(glassBuyPrice);
     const parsedGolipet = Number(golipetBuyPrice);
 
@@ -58,8 +74,13 @@ export default function BuyPricePage() {
         glassBuyPrice: parsedGlass,
         golipetBuyPrice: parsedGolipet,
       });
-      setGlassBuyPrice(String(updated.glassBuyPrice));
-      setGolipetBuyPrice(String(updated.golipetBuyPrice));
+      const glassStr = String(updated.glassBuyPrice);
+      const golipetStr = String(updated.golipetBuyPrice);
+      setGlassBuyPrice(glassStr);
+      setGolipetBuyPrice(golipetStr);
+      setSavedGlass(glassStr);
+      setSavedGolipet(golipetStr);
+      setIsEditing(false);
       toast.success("Buy prices updated");
     } catch {
       // Error toast handled by apiClient interceptor
@@ -106,10 +127,11 @@ export default function BuyPricePage() {
                     min="0"
                     step="0.01"
                     required
+                    disabled={!isEditing}
                     value={glassBuyPrice}
                     onChange={(e) => setGlassBuyPrice(e.target.value)}
                     placeholder="e.g. 14"
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] py-2.5 pr-3.5 pl-9 text-sm font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] py-2.5 pr-3.5 pl-9 text-sm font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-70"
                   />
                 </div>
                 <span className="field-error-msg mt-1 text-xs font-medium text-[var(--brand-crimson)]">
@@ -136,10 +158,11 @@ export default function BuyPricePage() {
                     min="0"
                     step="0.01"
                     required
+                    disabled={!isEditing}
                     value={golipetBuyPrice}
                     onChange={(e) => setGolipetBuyPrice(e.target.value)}
                     placeholder="e.g. 12"
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] py-2.5 pr-3.5 pl-9 text-sm font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)]"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] py-2.5 pr-3.5 pl-9 text-sm font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-70"
                   />
                 </div>
                 <span className="field-error-msg mt-1 text-xs font-medium text-[var(--brand-crimson)]">
@@ -148,11 +171,31 @@ export default function BuyPricePage() {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
+            <div className="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+              {!isEditing ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)]"
+                >
+                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                  <span>Edit</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={isSaving}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--border-subtle)] disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+              )}
+
               <button
                 type="submit"
-                disabled={isSaving}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-crimson)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
+                disabled={!isEditing || isSaving}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-crimson)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-crimson-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Save aria-hidden="true" className="h-4 w-4" />
                 <span>{isSaving ? "Saving..." : "Save Buy Price"}</span>

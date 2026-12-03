@@ -25,10 +25,18 @@ export interface SalePayload {
   receivedAmount: number;
 }
 
+export interface SalesQueryParams {
+  skip?: number;
+  limit?: number;
+}
+
 const SALES_ENDPOINT = "/api/v1/sales";
 
-export const getSales = (): Promise<SaleEntry[]> =>
-  api.get<SaleEntry[]>(SALES_ENDPOINT);
+export const getSales = (params?: SalesQueryParams): Promise<SaleEntry[]> =>
+  api.get<SaleEntry[]>(
+    SALES_ENDPOINT,
+    params ? { params } : undefined
+  );
 
 export const createSale = (payload: SalePayload): Promise<SaleEntry> =>
   api.post<SaleEntry>(SALES_ENDPOINT, payload);

@@ -8,6 +8,8 @@ export interface Shop {
   glassRate: number;
   golipetRate: number;
   location: string;
+  contactPerson?: string;
+  mobileNumber?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -17,6 +19,8 @@ export interface ShopPayload {
   glassRate: number;
   golipetRate: number;
   location: string;
+  contactPerson?: string;
+  mobileNumber?: string;
 }
 
 export interface ShopMonthlySummary {
