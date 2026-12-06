@@ -73,6 +73,14 @@ export const getMonthlySaleReport = (
     month ? { params: { month } } : undefined
   );
 
+export const getDateRangeSaleReport = (
+  fromDate: string,
+  toDate: string
+): Promise<MonthlySaleReport> =>
+  api.get<MonthlySaleReport>(`${ADMIN_ENDPOINT}/monthly-sales`, {
+    params: { fromDate, toDate },
+  });
+
 export const getExpenses = (month?: string): Promise<ExpenseEntry[]> =>
   api.get<ExpenseEntry[]>(
     `${ADMIN_ENDPOINT}/expenses`,
