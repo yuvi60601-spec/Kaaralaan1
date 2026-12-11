@@ -97,14 +97,19 @@ export default function ShopsOnboardPage() {
 
   const filteredShops = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return shops;
-    return shops.filter(
-      (shop) =>
-        shop.shopName.toLowerCase().includes(query) ||
-        shop.location.toLowerCase().includes(query) ||
-        (shop.contactPerson || "").toLowerCase().includes(query) ||
-        (shop.mobileNumber || "").toLowerCase().includes(query)
+    const list = !query
+      ? [...shops]
+      : shops.filter(
+          (shop) =>
+            shop.shopName.toLowerCase().includes(query) ||
+            shop.location.toLowerCase().includes(query) ||
+            (shop.contactPerson || "").toLowerCase().includes(query) ||
+            (shop.mobileNumber || "").toLowerCase().includes(query)
+        );
+    list.sort((a, b) =>
+      a.shopName.localeCompare(b.shopName, undefined, { sensitivity: "base" })
     );
+    return list;
   }, [shops, searchQuery]);
 
   const openModal = () => {

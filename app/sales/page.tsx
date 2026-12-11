@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ChevronDown, Plus, X } from "lucide-react";
+import { BuyPrice, getBuyPrice } from "@/services/adminService";
 import { createSale, getSales, SaleEntry } from "@/services/salesService";
 import { getShops, Shop } from "@/services/shopsService";
 
@@ -18,6 +19,7 @@ function formatCurrency(value: number): string {
 export default function SalesPage() {
   const [entries, setEntries] = useState<SaleEntry[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
+  const [buyPrice, setBuyPrice] = useState<BuyPrice | null>(null);
   const [filterDate, setFilterDate] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -57,9 +59,13 @@ export default function SalesPage() {
     let active = true;
     const loadShopsList = async () => {
       try {
-        const shopsData = await getShops();
+        const [shopsData, buyPriceData] = await Promise.all([
+          getShops(),
+          getBuyPrice(),
+        ]);
         if (active) {
           setShops(shopsData);
+          setBuyPrice(buyPriceData);
         }
       } catch {
         // Error toast handled by apiClient interceptor
@@ -333,13 +339,19 @@ export default function SalesPage() {
       totalSale += Math.max(0, entry.saleAmount - (entry.discountAmount || 0));
     }
 
+    const buyCost =
+      totalGlass * (buyPrice?.glassBuyPrice ?? 0) +
+      totalGoliPet * (buyPrice?.golipetBuyPrice ?? 0);
+    const totalProfit = Number((totalSale - buyCost).toFixed(2));
+
     return {
       shopCount: uniqueShops.size,
       totalGlass,
       totalGoliPet,
       totalSale,
+      totalProfit,
     };
-  }, [entries]);
+  }, [entries, buyPrice]);
 
   return (
     <div className="space-y-6">
@@ -360,6 +372,20 @@ export default function SalesPage() {
               <span className="font-bold text-[var(--brand-crimson)]">
                 {formatCurrency(summary.totalSale)}
               </span>
+              {buyPrice && (
+                <>
+                  {" · "}Profit:{" "}
+                  <span
+                    className={`font-bold ${
+                      summary.totalProfit >= 0
+                        ? "text-emerald-600"
+                        : "text-red-600"
+                    }`}
+                  >
+                    {formatCurrency(summary.totalProfit)}
+                  </span>
+                </>
+              )}
             </p>
           )}
         </div>
