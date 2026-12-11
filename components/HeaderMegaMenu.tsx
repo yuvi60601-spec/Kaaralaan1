@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import {
   BarChart3,
   ChevronDown,
+  ClipboardList,
   IndianRupee,
   LogOut,
   Menu,
@@ -97,6 +98,12 @@ const MEGA_MENU_SECTIONS: MegaMenuSection[] = [
             description: "Monthly shop-wise crates, profit, and collections",
             href: "/reports",
             icon: BarChart3,
+          },
+          {
+            label: "Buy Report",
+            description: "Track daily Glass/Goli Pet purchases and empty crate balance",
+            href: "/admin/buy-report",
+            icon: ClipboardList,
           },
           {
             label: "Buy Price",

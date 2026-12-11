@@ -100,3 +100,65 @@ export const getDashboardSummary = (
     `${ADMIN_ENDPOINT}/dashboard`,
     month ? { params: { month } } : undefined
   );
+
+export interface BuyReportRow {
+  id: string;
+  date: string;
+  glass: number;
+  glassAmount: number;
+  goliPet: number;
+  golipetAmount: number;
+  totalCrate: number;
+  totalAmount: number;
+  emptyCrate: number;
+  balanceCrate: number;
+}
+
+export interface BuyReportTotals {
+  glass: number;
+  glassAmount: number;
+  goliPet: number;
+  golipetAmount: number;
+  totalCrate: number;
+  totalAmount: number;
+  emptyCrate: number;
+  balanceCrate: number;
+}
+
+export interface BuyReport {
+  month: string;
+  glassBuyPrice: number;
+  golipetBuyPrice: number;
+  openingCrateBalance: number;
+  rows: BuyReportRow[];
+  totals: BuyReportTotals;
+}
+
+export interface BuyEntryPayload {
+  date: string;
+  glass: number;
+  goliPet: number;
+  emptyCrate: number;
+}
+
+export const getBuyReport = (month?: string): Promise<BuyReport> =>
+  api.get<BuyReport>(
+    `${ADMIN_ENDPOINT}/buy-report`,
+    month ? { params: { month } } : undefined
+  );
+
+export const createBuyEntry = (
+  payload: BuyEntryPayload
+): Promise<{ id: string; date: string }> =>
+  api.post<{ id: string; date: string }>(`${ADMIN_ENDPOINT}/buy-report`, payload);
+
+export const deleteBuyEntry = (id: string): Promise<void> =>
+  api.delete<void>(`${ADMIN_ENDPOINT}/buy-report/${id}`);
+
+export const updateOpeningCrateBalance = (
+  openingCrateBalance: number
+): Promise<{ openingCrateBalance: number }> =>
+  api.put<{ openingCrateBalance: number }>(
+    `${ADMIN_ENDPOINT}/buy-report/opening-crates`,
+    { openingCrateBalance }
+  );
