@@ -28,6 +28,7 @@ export interface SalePayload {
 export interface SalesQueryParams {
   skip?: number;
   limit?: number;
+  date?: string;
 }
 
 const SALES_ENDPOINT = "/api/v1/sales";

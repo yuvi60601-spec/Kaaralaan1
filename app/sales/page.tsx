@@ -18,6 +18,7 @@ function formatCurrency(value: number): string {
 export default function SalesPage() {
   const [entries, setEntries] = useState<SaleEntry[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
+  const [filterDate, setFilterDate] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -42,6 +43,7 @@ export default function SalesPage() {
   const pressedOutsideRef = useRef(false);
 
   const captionId = useId();
+  const filterDateId = useId();
   const dialogTitleId = useId();
   const dateId = useId();
   const shopNameId = useId();
@@ -53,16 +55,35 @@ export default function SalesPage() {
 
   useEffect(() => {
     let active = true;
-    const loadInitialData = async () => {
+    const loadShopsList = async () => {
       try {
-        const [salesData, shopsData] = await Promise.all([
-          getSales({ skip: 0, limit: PAGE_SIZE }),
-          getShops(),
-        ]);
+        const shopsData = await getShops();
+        if (active) {
+          setShops(shopsData);
+        }
+      } catch {
+        // Error toast handled by apiClient interceptor
+      }
+    };
+    loadShopsList();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadSales = async () => {
+      setIsLoading(true);
+      try {
+        const salesData = await getSales({
+          skip: 0,
+          limit: PAGE_SIZE,
+          date: filterDate || undefined,
+        });
         if (active) {
           setEntries(salesData);
           setHasMore(salesData.length === PAGE_SIZE);
-          setShops(shopsData);
         }
       } catch {
         // Error toast handled by apiClient interceptor
@@ -72,11 +93,11 @@ export default function SalesPage() {
         }
       }
     };
-    loadInitialData();
+    loadSales();
     return () => {
       active = false;
     };
-  }, []);
+  }, [filterDate]);
 
   const loadMore = useCallback(async () => {
     if (loadingMoreRef.current || !hasMore || isLoading) return;
@@ -86,6 +107,7 @@ export default function SalesPage() {
       const nextBatch = await getSales({
         skip: entries.length,
         limit: PAGE_SIZE,
+        date: filterDate || undefined,
       });
       setEntries((prev) => {
         const seen = new Set(prev.map((item) => item.id));
@@ -99,7 +121,7 @@ export default function SalesPage() {
       loadingMoreRef.current = false;
       setIsLoadingMore(false);
     }
-  }, [entries.length, hasMore, isLoading]);
+  }, [entries.length, filterDate, hasMore, isLoading]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -286,7 +308,9 @@ export default function SalesPage() {
         receivedAmount: parsedReceived,
       });
 
-      setEntries((prev) => [newEntry, ...prev]);
+      if (!filterDate || newEntry.date === filterDate) {
+        setEntries((prev) => [newEntry, ...prev]);
+      }
       toast.success(`Sale entry added for ${newEntry.shopName}`);
       closeModal();
     } catch {
@@ -296,22 +320,84 @@ export default function SalesPage() {
     }
   };
 
+  const summary = useMemo(() => {
+    const uniqueShops = new Set<string>();
+    let totalGlass = 0;
+    let totalGoliPet = 0;
+    let totalSale = 0;
+
+    for (const entry of entries) {
+      uniqueShops.add(entry.shopId || entry.shopName.trim().toLowerCase());
+      totalGlass += entry.glass;
+      totalGoliPet += entry.goliPet;
+      totalSale += Math.max(0, entry.saleAmount - (entry.discountAmount || 0));
+    }
+
+    return {
+      shopCount: uniqueShops.size,
+      totalGlass,
+      totalGoliPet,
+      totalSale,
+    };
+  }, [entries]);
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] px-5 py-4 sm:px-6">
-        <h1 className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
-          Sale Entry
-        </h1>
+      <div className="flex flex-col justify-between gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+            Sale Entry
+          </h1>
+          {filterDate && !isLoading && (
+            <p className="mt-1 text-xs font-medium text-[var(--foreground-muted)]">
+              {filterDate}:{" "}
+              <span className="font-bold text-[var(--foreground)]">
+                {summary.shopCount} {summary.shopCount === 1 ? "shop" : "shops"}
+              </span>{" "}
+              delivered · Glass: {summary.totalGlass} · Goli Pet:{" "}
+              {summary.totalGoliPet} · Sale:{" "}
+              <span className="font-bold text-[var(--brand-crimson)]">
+                {formatCurrency(summary.totalSale)}
+              </span>
+            </p>
+          )}
+        </div>
 
-        <button
-          type="button"
-          onClick={openModal}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--brand-crimson)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-crimson-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
-        >
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Add Sale</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
+          <div className="flex items-center gap-1.5">
+            <label htmlFor={filterDateId} className="sr-only">
+              Filter by date
+            </label>
+            <input
+              id={filterDateId}
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] outline-none transition-colors focus:border-[var(--brand-crimson)] focus:bg-[var(--surface)] sm:text-sm"
+            />
+            {filterDate && (
+              <button
+                type="button"
+                onClick={() => setFilterDate("")}
+                aria-label="Clear date filter"
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] px-2.5 text-xs font-semibold text-[var(--foreground-muted)] transition-colors hover:border-[var(--brand-crimson)] hover:text-[var(--brand-crimson)]"
+              >
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>All</span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={openModal}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[var(--brand-crimson)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-crimson-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-crimson)]"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            <span>Add Sale</span>
+          </button>
+        </div>
       </div>
 
       {/* Sale Entry Table */}
